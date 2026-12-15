@@ -12,6 +12,10 @@ export interface ProviderInfo {
   prefix: string;
   /** Short help shown under the key field. */
   note: string;
+  /** What to do on the key page, in order. */
+  steps: string[];
+  /** "Free tier" or "Paid", shown on the provider's card. */
+  price: string;
 }
 
 export const PROVIDERS: ProviderInfo[] = [
@@ -22,7 +26,9 @@ export const PROVIDERS: ProviderInfo[] = [
     keyUrl: "https://console.anthropic.com/settings/keys",
     keyHint: "sk-ant-…",
     prefix: "sk-ant-",
-    note: "Create a key in the Claude Console under API keys. API use is billed separately from a Claude.ai subscription.",
+    note: "API use is billed separately from a Claude.ai subscription.",
+    steps: ["Sign in or make an account.", "Click Create Key, give it any name, and copy the key.", "Add a few dollars of credit under Billing if you haven't already."],
+    price: "Paid",
   },
   {
     id: "openai",
@@ -31,7 +37,9 @@ export const PROVIDERS: ProviderInfo[] = [
     keyUrl: "https://platform.openai.com/api-keys",
     keyHint: "sk-…",
     prefix: "sk-",
-    note: "Create a key on the OpenAI platform. API use is billed separately from a ChatGPT Plus subscription.",
+    note: "API use is billed separately from a ChatGPT Plus subscription.",
+    steps: ["Sign in with your OpenAI or ChatGPT account.", "Click Create new secret key and copy the key.", "Add a few dollars of credit under Billing if you haven't already."],
+    price: "Paid",
   },
   {
     id: "gemini",
@@ -40,7 +48,9 @@ export const PROVIDERS: ProviderInfo[] = [
     keyUrl: "https://aistudio.google.com/app/apikey",
     keyHint: "AIza…",
     prefix: "AIza",
-    note: "Create a key in Google AI Studio. Gemini has a free tier, so this can cost nothing.",
+    note: "Gemini has a free tier, so this can cost nothing.",
+    steps: ["Sign in with your Google account.", "Click Create API key and copy the key.", "No card is needed for the free tier."],
+    price: "Free tier",
   },
 ];
 

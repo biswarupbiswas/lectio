@@ -64,6 +64,7 @@ export function Welcome({ initial, info, onDone }: { initial: Settings; info: Ap
                 companies; paste it below and Lectio checks it.
               </p>
               <AiSetup value={{ provider: s.provider, model: s.model }} onChange={(v) => update(v)} />
+              {!s.provider && <p className="mt-3 text-xs text-muted">Not sure which? Gemini has a free tier and needs only a Google account. Claude and ChatGPT cost a few cents a day for this.</p>}
             </>
           )}
 

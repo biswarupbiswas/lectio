@@ -1,8 +1,49 @@
-# Lectio
+<p align="center">
+  <img src="app-icon.svg" width="120" alt="Lectio logo">
+</p>
 
-Daily paper suggestions for researchers, on Linux and macOS. Every morning Lectio checks arXiv and the journals you follow for new papers that match your keywords. Claude, ChatGPT or Gemini (your choice, with your own API key) rates each one for relevance and writes a two-sentence summary. You go through them in the Inbox and add the good ones to your library and its collections with one click.
+<h1 align="center">Lectio</h1>
 
-It works like the paper side of Folio, without Folio's project tracker or PDF reader.
+<p align="center">
+  <b>New papers in your field every morning, rated and summarised by AI.<br>You pick the ones worth keeping.</b>
+</p>
+
+<p align="center">
+  <a href="https://github.com/biswarupbiswas/lectio/releases/latest"><img src="https://img.shields.io/github/v/release/biswarupbiswas/lectio?label=version&color=0f8a8a" alt="Latest version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/biswarupbiswas/lectio?color=0f8a8a" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS-0f8a8a" alt="Linux and macOS">
+  <a href="https://github.com/biswarupbiswas/lectio/releases"><img src="https://img.shields.io/github/downloads/biswarupbiswas/lectio/total?color=0f8a8a" alt="Downloads"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/biswarupbiswas/lectio/releases/latest/download/Lectio_universal.dmg"><img src="https://img.shields.io/badge/Download_for-macOS-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS" height="40"></a>
+  &nbsp;
+  <a href="https://github.com/biswarupbiswas/lectio/releases/latest/download/Lectio_amd64.deb"><img src="https://img.shields.io/badge/Download_for-Ubuntu_%2F_Debian-E95420?style=for-the-badge&logo=ubuntu&logoColor=white" alt="Download for Ubuntu and Debian (.deb)" height="40"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/biswarupbiswas/lectio/releases/latest/download/Lectio_x86_64.rpm"><img src="https://img.shields.io/badge/Download_for-Fedora-51A2DA?style=for-the-badge&logo=fedora&logoColor=white" alt="Download for Fedora (.rpm)" height="40"></a>
+  &nbsp;
+  <a href="https://github.com/biswarupbiswas/lectio/releases/latest/download/Lectio_amd64.AppImage"><img src="https://img.shields.io/badge/Download-AppImage_(any_Linux)-333333?style=for-the-badge&logo=linux&logoColor=white" alt="Download the AppImage for any Linux" height="40"></a>
+</p>
+
+<p align="center">
+  <sub>Free and open source &nbsp;·&nbsp; Works with <b>Claude</b>, <b>ChatGPT</b> or <b>Gemini</b> (Gemini has a free tier) &nbsp;·&nbsp; Your library stays on your computer</sub>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> &nbsp;·&nbsp; <a href="#getting-an-api-key">Get an API key</a> &nbsp;·&nbsp; <a href="#what-it-does">Features</a> &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
+</p>
+
+---
+
+Every morning Lectio checks **arXiv** and the **journals you follow** for new papers that match your keywords. The AI you choose, with your own API key, rates each one from 0 to 10 for how relevant it is to you and writes a two-sentence summary. You go through them in the **Inbox** and add the good ones to your library and its collections with one click.
+
+| | |
+|---|---|
+| 🌅 **Daily, by itself** | Runs quietly in the background and checks at the hour you choose. A notification tells you when new papers arrive. |
+| 🎯 **Only what matters** | Keyword matching finds candidates, then the AI ranks them, so you read the summaries of a handful of papers, not a hundred abstracts. |
+| 📚 **Your library** | Collections, tags, notes, PDFs, BibTeX export, and .bib files kept in sync for LaTeX. |
+| 🔒 **Private** | Everything is stored on your computer. Only titles and abstracts of new papers go to the AI you picked. |
 
 ## What it does
 
@@ -15,13 +56,15 @@ It works like the paper side of Folio, without Folio's project tracker or PDF re
 
 ## Getting an API key
 
-| AI | Where | Notes |
-|---|---|---|
-| Claude | [console.anthropic.com](https://console.anthropic.com/settings/keys) | Billed separately from a Claude.ai subscription |
-| ChatGPT | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | Billed separately from ChatGPT Plus |
-| Gemini | [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) | Has a free tier |
+Lectio asks for one of these on first launch, and shows the same link and steps there.
 
-A daily check sends the titles and abstracts of a few dozen new papers, plus the titles of papers you added recently, so it costs very little. You can switch provider or model at any time in Settings → AI.
+| AI | Create your key here | Steps | Cost |
+|---|---|---|---|
+| **Gemini** (Google) | [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) | Sign in with Google → **Create API key** → copy | **Free tier**, no card needed |
+| **Claude** (Anthropic) | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) | Sign in → **Create Key** → copy; add credit under Billing | Paid, separate from a Claude.ai subscription |
+| **ChatGPT** (OpenAI) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | Sign in → **Create new secret key** → copy; add credit under Billing | Paid, separate from ChatGPT Plus |
+
+A daily check sends the titles and abstracts of a few dozen new papers, plus the titles of papers you added recently, so with a paid key it costs a few cents a day at most. No key at all? Choose *Continue without AI* and suggestions are found by keyword only. You can switch provider or model at any time in Settings → AI.
 
 Instead of pasting a key, you can set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) in the environment Lectio starts from.
 
@@ -29,24 +72,24 @@ Instead of pasting a key, you can set `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `
 
 ### Linux
 
-Download the package for your system from the [Releases page](https://github.com/biswarupbiswas/lectio/releases), then:
+Download with the buttons at the top (or from the [Releases page](https://github.com/biswarupbiswas/lectio/releases)), then in a terminal, in the folder you downloaded to:
 
 ```bash
 # Debian, Ubuntu, Mint, Pop!_OS
-sudo apt install ./Lectio_0.1.0_amd64.deb
+sudo apt install ./Lectio_amd64.deb
 
 # Fedora, openSUSE
-sudo dnf install ./Lectio-0.1.0-1.x86_64.rpm
+sudo dnf install ./Lectio_x86_64.rpm
 
 # Anything else: the AppImage needs no installing
-chmod +x Lectio_0.1.0_amd64.AppImage && ./Lectio_0.1.0_amd64.AppImage
+chmod +x Lectio_amd64.AppImage && ./Lectio_amd64.AppImage
 ```
 
 On GNOME, the tray icon needs the *AppIndicator and KStatusNotifierItem Support* extension (Ubuntu ships it already).
 
 ### macOS (11 Big Sur or later, Apple silicon and Intel)
 
-Open the `.dmg` and drag Lectio to Applications. The app is not signed with an Apple developer certificate, so macOS says it "is damaged" or "can't be opened" the first time. Run this once in Terminal, then open Lectio as usual:
+Download `Lectio_universal.dmg` with the macOS button at the top, open it, and drag Lectio to Applications. The app is not signed with an Apple developer certificate, so macOS says it "is damaged" or "can't be opened" the first time. Run this once in Terminal, then open Lectio as usual:
 
 ```bash
 xattr -cr /Applications/Lectio.app

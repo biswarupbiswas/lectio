@@ -106,7 +106,10 @@ export function AiSetup({ value, onChange }: { value: AiChoice; onChange: (v: Ai
                 {p.name}
                 {keys?.[p.id] && <CheckCircle2 size={13} className="ml-auto text-green-600" aria-label="Key saved" />}
               </span>
-              <span className="text-[11px] text-muted">{p.company}</span>
+              <span className="flex w-full items-center gap-1.5 text-[11px] text-muted">
+                {p.company}
+                <span className={`ml-auto rounded-full px-1.5 py-px text-[10px] font-medium ${p.price === "Paid" ? "bg-surface-2" : "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300"}`}>{p.price}</span>
+              </span>
             </button>
           );
         })}
@@ -134,14 +137,24 @@ export function AiSetup({ value, onChange }: { value: AiChoice; onChange: (v: Ai
             </div>
           ) : (
             <>
-              <div className="mb-1 flex items-center justify-between">
-                <label className="text-xs font-medium" htmlFor="ai-key">
-                  {info.name} API key
-                </label>
-                <button className="flex items-center gap-1 text-xs text-accent" onClick={() => void openUrl(info.keyUrl)}>
-                  Get a key <ExternalLink size={11} />
-                </button>
+              <div className="mb-3 rounded-xl bg-accent-soft/60 px-3.5 py-3 text-[13px]">
+                <div className="mb-1.5 font-medium">Get your {info.name} API key</div>
+                <ol className="list-decimal space-y-0.5 pl-5">
+                  <li>
+                    Open{" "}
+                    <button className="inline-flex items-center gap-1 font-medium text-accent underline underline-offset-2" onClick={() => void openUrl(info.keyUrl)}>
+                      {info.keyUrl.replace(/^https:\/\//, "")} <ExternalLink size={12} />
+                    </button>
+                  </li>
+                  {info.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                  <li>Paste the key below and click Check and save.</li>
+                </ol>
               </div>
+              <label className="mb-1 block text-xs font-medium" htmlFor="ai-key">
+                {info.name} API key
+              </label>
               <div className="flex gap-2">
                 <input
                   id="ai-key"

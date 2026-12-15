@@ -49,6 +49,7 @@ jobs:
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - uses: tauri-apps/tauri-action@v0
+        id: tauri
         with:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: "Lectio __VERSION__"
@@ -59,3 +60,24 @@ jobs:
           args: ${{ matrix.args }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Copies without the version in the name, so the README's download buttons
+      # (releases/latest/download/...) always fetch the newest version.
+      - name: Upload copies with fixed names
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PATHS: ${{ steps.tauri.outputs.artifactPaths }}
+        run: |
+          mkdir -p fixed
+          for f in $(echo "$PATHS" | jq -r '.[]'); do
+            case "$f" in
+              *.deb) cp "$f" fixed/Lectio_amd64.deb ;;
+              *.rpm) cp "$f" fixed/Lectio_x86_64.rpm ;;
+              *.AppImage) cp "$f" fixed/Lectio_amd64.AppImage ;;
+              *.dmg) cp "$f" fixed/Lectio_universal.dmg ;;
+            esac
+          done
+          ls -l fixed
+          gh release upload "${{ github.ref_name }}" fixed/* --clobber
