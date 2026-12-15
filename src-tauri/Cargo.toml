@@ -1,0 +1,35 @@
+[package]
+name = "lectio"
+version = "0.1.0"
+description = "Daily paper suggestions ranked by Claude, ChatGPT or Gemini, and a library with collections"
+authors = ["Biswarup Biswas"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "lectio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tokio = { version = "1", features = ["time", "macros", "rt-multi-thread"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.41", features = ["bundled"] }
+reqwest = { version = "0.13", features = ["json", "form"] }
+roxmltree = "0.21"
+chrono = "0.4"
+uuid = { version = "1", features = ["v4"] }
+regex = "1"
+
+# Clickable notifications on Linux (macOS uses the notification plugin).
+[target.'cfg(target_os = "linux")'.dependencies]
+notify-rust = { version = "4.18", default-features = false, features = ["z"] }
