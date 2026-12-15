@@ -1,6 +1,6 @@
 [package]
 name = "lectio"
-version = "0.1.0"
+version = "0.1.1"
 description = "Daily paper suggestions ranked by Claude, ChatGPT or Gemini, and a library with collections"
 authors = ["Biswarup Biswas"]
 license = "MIT"
