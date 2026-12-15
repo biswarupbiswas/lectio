@@ -103,3 +103,7 @@ cargo test --manifest-path src-tauri/Cargo.toml -- --ignored   # live checks aga
 | `src-tauri/src/lib.rs` | Commands for the UI, tray, notifications, background scheduling, .bib sync |
 | `src/ui/Welcome.tsx` | First-run setup |
 | `src/ui/Inbox.tsx` | The suggestions inbox |
+
+## License
+
+[MIT](LICENSE)
