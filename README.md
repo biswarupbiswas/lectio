@@ -53,6 +53,7 @@ Every morning Lectio checks **arXiv** and the **journals you follow** for new pa
 - **Library**: list or shelf view, search, starred, unread, added this week, nested collections (drag papers onto them), tags, notes, and BibTeX export. Add papers by DOI or arXiv id, by pasting BibTeX or importing a .bib file, or by dropping PDFs onto the window (the DOI is read from the PDF). PDFs open in your usual PDF viewer.
 - **LaTeX**: keep a .bib file in sync with a collection, so `\cite{}` keys are always up to date.
 - **Background mode** (on by default): Lectio starts at login and stays in the system tray (menu bar on macOS) when you close the window, and sends a desktop notification when new papers arrive.
+- **Update notice**: when a new version is released, a bar at the top of the window says so, with a Download button for the right file for your computer and the steps to install it. Your library and settings are kept. Settings → About also has *Check for updates*.
 
 ## Getting an API key
 
@@ -104,7 +105,7 @@ xattr -cr /Applications/Lectio.app
 
 Back up the library folder to keep your papers. Settings → About shows both paths and opens the library folder.
 
-What leaves your computer: requests to arXiv, Crossref and OpenAlex, and the titles and abstracts of new papers (plus titles of recently added papers) to the AI provider you chose. Your notes, PDFs and collections stay local.
+What leaves your computer: requests to arXiv, Crossref and OpenAlex, a check with GitHub for new versions of Lectio, and the titles and abstracts of new papers (plus titles of recently added papers) to the AI provider you chose. Your notes, PDFs and collections stay local.
 
 ## Build from source
 

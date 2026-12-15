@@ -15,6 +15,7 @@ import type {
   ProviderId,
   Settings,
   Suggestion,
+  UpdateInfo,
 } from "./types";
 
 export const api = {
@@ -76,6 +77,7 @@ export const api = {
 
   appInfo: () => invoke<AppInfo>("app_info"),
   openDataDir: () => invoke<void>("open_data_dir"),
+  checkUpdate: () => invoke<UpdateInfo | null>("check_update"),
   testNotification: () => invoke<void>("test_notification"),
 
   listBibExports: () => invoke<BibExport[]>("list_bib_exports"),

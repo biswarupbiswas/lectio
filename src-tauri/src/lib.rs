@@ -4,6 +4,7 @@ mod db;
 mod digest;
 mod models;
 mod sources;
+mod update;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -563,6 +564,12 @@ fn app_info(app: AppHandle, paths: State<Paths>) -> AppInfo {
     }
 }
 
+/// A newer release on GitHub, or None when this is the newest.
+#[tauri::command]
+async fn check_update() -> Res<Option<update::UpdateInfo>> {
+    update::check().await
+}
+
 #[tauri::command]
 fn open_data_dir(app: AppHandle, paths: State<Paths>) -> Res<()> {
     app.opener().open_path(paths.data.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
@@ -781,6 +788,7 @@ pub fn run() {
             ai_test,
             app_info,
             open_data_dir,
+            check_update,
             test_notification,
             list_bib_exports,
             add_bib_export,

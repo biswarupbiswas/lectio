@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { ask, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { FileCode2, FolderOpen, Plus, X } from "lucide-react";
+import { FileCode2, FolderOpen, Loader2, Plus, RefreshCw, X } from "lucide-react";
 import { api, errorText } from "../lib/api";
 import { relativeTime } from "../lib/format";
-import type { AppInfo, BibExport, Collection, Settings } from "../lib/types";
+import type { AppInfo, BibExport, Collection, Settings, UpdateInfo } from "../lib/types";
 import { AiSetup } from "./AiSetup";
 import { Dialog, Label } from "./Dialog";
 import { Toggle } from "./Inputs";
@@ -18,6 +18,8 @@ interface Props {
   initialSection?: Section;
   onClose: () => void;
   onSaved: (s: Settings) => void;
+  /** A newer version was found with "Check for updates": show the update notice. */
+  onUpdateFound: (u: UpdateInfo) => void;
   toast: (text: string, kind?: "info" | "error") => void;
 }
 
@@ -27,6 +29,7 @@ export function SettingsDialog(p: Props) {
   const [exports, setExports] = useState<BibExport[]>([]);
   const [bibCollection, setBibCollection] = useState("");
   const [error, setError] = useState("");
+  const [updateState, setUpdateState] = useState<"" | "checking" | "latest" | "found" | string>("");
 
   useEffect(() => {
     void api.getSettings().then(setS);
@@ -221,6 +224,35 @@ export function SettingsDialog(p: Props) {
 
           {section === "about" && p.info && (
             <div className="space-y-3 text-[13px]">
+              <div className="flex items-center gap-2">
+                <button
+                  className="btn"
+                  disabled={updateState === "checking"}
+                  onClick={async () => {
+                    setUpdateState("checking");
+                    try {
+                      const u = await api.checkUpdate();
+                      if (u) {
+                        p.onUpdateFound(u);
+                        setUpdateState("found");
+                      } else setUpdateState("latest");
+                    } catch (e) {
+                      setUpdateState(errorText(e));
+                    }
+                  }}
+                >
+                  {updateState === "checking" ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} Check for updates
+                </button>
+                <span className="text-xs text-muted">
+                  {updateState === "latest"
+                    ? `You have the newest version (${p.info.version}).`
+                    : updateState === "found"
+                      ? "A newer version is available: see the notice at the top of the window."
+                      : updateState === "checking"
+                        ? ""
+                        : updateState}
+                </span>
+              </div>
               <p>
                 <b>Lectio</b> {p.info.version}. Daily paper suggestions from arXiv and journals (via Crossref and OpenAlex), rated by Claude, ChatGPT or Gemini.
               </p>
@@ -239,7 +271,7 @@ export function SettingsDialog(p: Props) {
                 <code className="block truncate rounded bg-surface-2 px-1.5 py-0.5 text-xs">{p.info.keyDir}</code>
               </div>
               <p className="text-xs text-muted">
-                What leaves your computer: searches to arXiv, Crossref and OpenAlex, and the titles and abstracts of new papers (plus the titles of papers you recently added) to the AI you chose. Your
+                What leaves your computer: searches to arXiv, Crossref and OpenAlex, a check with GitHub for new versions of Lectio, and the titles and abstracts of new papers (plus the titles of papers you recently added) to the AI you chose. Your
                 notes, PDFs and collections stay on this computer.
               </p>
             </div>

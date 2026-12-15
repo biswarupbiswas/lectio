@@ -6,7 +6,7 @@ import { LayoutGrid, List, Plus, Search, Settings2, Sparkles, X } from "lucide-r
 import { api, errorText } from "./lib/api";
 import { identifyPdf } from "./lib/pdf";
 import { searchItems } from "./lib/search";
-import { emptyItem, type AppInfo, type Collection, type DigestReport, type DigestStatus, type Item, type Settings, type Suggestion } from "./lib/types";
+import { emptyItem, type AppInfo, type UpdateInfo, type Collection, type DigestReport, type DigestStatus, type Item, type Settings, type Suggestion } from "./lib/types";
 import { AddDialog } from "./ui/AddDialog";
 import { Cover } from "./ui/Cover";
 import { Dialog } from "./ui/Dialog";
@@ -16,6 +16,7 @@ import { ItemTable, sortItems, type SortKey } from "./ui/ItemTable";
 import { SettingsDialog, type Section } from "./ui/SettingsDialog";
 import { ITEM_DRAG_TYPE, Sidebar, collectionTree, type View } from "./ui/Sidebar";
 import { Toasts, useToasts } from "./ui/Toasts";
+import { UpdateBanner } from "./ui/UpdateBanner";
 import { Welcome } from "./ui/Welcome";
 
 export function App() {
@@ -33,6 +34,8 @@ export function App() {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "dateAdded", desc: true });
   const [dialog, setDialog] = useState<null | { kind: "add"; tab?: "id" | "bibtex" | "manual" } | { kind: "settings"; section?: Section }>(null);
   const [reviewPrompt, setReviewPrompt] = useState(0);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [updateHidden, setUpdateHidden] = useState(false);
   const { toasts, push: toast, dismiss } = useToasts();
   const searchRef = useRef<HTMLInputElement>(null);
   const viewRef = useRef(view);
@@ -85,6 +88,22 @@ export function App() {
       for (const un of [un1, un2, un3]) void un.then((f) => f());
     };
   }, [refreshStatus, refreshSuggestions, visibleCount]);
+
+  // A newer release on GitHub: checked shortly after start, then twice a day
+  // (Lectio can stay open in the background for days). Errors are ignored.
+  useEffect(() => {
+    const check = () =>
+      api
+        .checkUpdate()
+        .then((u) => setUpdate(u && localStorage.getItem("lectio.skipVersion") !== u.version ? u : null))
+        .catch(() => {});
+    const first = setTimeout(check, 5000);
+    const every = setInterval(check, 12 * 3600 * 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+    };
+  }, []);
 
   // ---------- Filtering ----------
 
@@ -354,6 +373,18 @@ export function App() {
         </button>
       </header>
 
+      {update && !updateHidden && info && (
+        <UpdateBanner
+          update={update}
+          current={info.version}
+          onSkip={() => {
+            localStorage.setItem("lectio.skipVersion", update.version);
+            setUpdate(null);
+          }}
+          onClose={() => setUpdateHidden(true)}
+        />
+      )}
+
       <div className="flex min-h-0 flex-1">
         <Sidebar
           view={view}
@@ -539,6 +570,11 @@ export function App() {
           info={info}
           initialSection={dialog.section}
           onClose={() => setDialog(null)}
+          onUpdateFound={(u) => {
+            localStorage.removeItem("lectio.skipVersion");
+            setUpdate(u);
+            setUpdateHidden(false);
+          }}
           onSaved={async (s) => {
             setSettings(s);
             setInfo(await api.appInfo());

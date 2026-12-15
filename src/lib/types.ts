@@ -123,6 +123,15 @@ export interface AppInfo {
   autostart: boolean;
 }
 
+/** A newer Lectio on GitHub. */
+export interface UpdateInfo {
+  version: string;
+  pageUrl: string;
+  downloadUrl: string;
+  kind: "dmg" | "deb" | "rpm" | "AppImage" | "page";
+  notes: string;
+}
+
 export interface DigestReport {
   checked: number;
   matched: number;
