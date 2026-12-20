@@ -42,7 +42,7 @@ export function InboxView(p: Props) {
           <div className="flex-1">
             <h1 className="text-base font-semibold">Inbox</h1>
             <p className="text-xs text-muted">
-              New papers from {sourceText(p.settings)} that match your keywords. Nothing is added to your library until you click Add.
+              New papers from journals and arXiv that match your keywords.
             </p>
           </div>
           <button className="btn" onClick={p.onCheck} disabled={!!running || !!noKeywords}>
@@ -287,15 +287,6 @@ function hourText(h: number): string {
   if (h === 0) return "midnight";
   if (h === 12) return "noon";
   return `${h % 12} ${h < 12 ? "AM" : "PM"}`;
-}
-
-/** "arXiv (math.NA) and 17 journals" */
-function sourceText(s: Settings | null): string {
-  if (!s) return "arXiv and your journals";
-  const parts: string[] = [];
-  if (s.arxivCategories.length) parts.push(`arXiv (${s.arxivCategories.join(", ")})`);
-  if (s.journals.length) parts.push(s.journals.length <= 2 ? s.journals.map((j) => j.name).join(" and ") : `${s.journals.length} journals`);
-  return parts.join(" and ") || "your sources";
 }
 
 /** Tick collections to add the paper to; "New collection" creates one on the spot. */
