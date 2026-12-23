@@ -92,6 +92,16 @@ const MIGRATIONS: &[&str] = &[
         path TEXT NOT NULL,
         last_written INTEGER NOT NULL DEFAULT 0
     );",
+    // v2: library sync. Deletions are remembered so they reach other computers,
+    // and collections and inbox decisions get a time so the newer change wins.
+    "CREATE TABLE tombstones (
+        kind TEXT NOT NULL,
+        id TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL,
+        PRIMARY KEY (kind, id)
+    );
+    ALTER TABLE collections ADD COLUMN modified INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE suggestions ADD COLUMN status_changed INTEGER NOT NULL DEFAULT 0;",
 ];
 
 impl Db {
@@ -108,7 +118,7 @@ impl Db {
         Db(Mutex::new(conn))
     }
 
-    fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
+    pub(crate) fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
         let conn = self.0.lock().unwrap_or_else(|p| p.into_inner());
         f(&conn).map_err(|e| e.to_string())
     }
@@ -126,10 +136,10 @@ fn migrate(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
-const ITEM_COLUMNS: &str = "id, item_type, title, creators, year, venue, volume, issue, pages, publisher, doi, arxiv_id,
+pub(crate) const ITEM_COLUMNS: &str = "id, item_type, title, creators, year, venue, volume, issue, pages, publisher, doi, arxiv_id,
     url, abstract, citekey, extra, starred, read_status, date_added, date_modified";
 
-fn item_from_row(r: &Row) -> rusqlite::Result<Item> {
+pub(crate) fn item_from_row(r: &Row) -> rusqlite::Result<Item> {
     let creators: String = r.get(3)?;
     Ok(Item {
         id: r.get(0)?,
@@ -159,6 +169,21 @@ fn item_from_row(r: &Row) -> rusqlite::Result<Item> {
 /// Lowercased title with only letters and digits, for duplicate checks.
 pub fn title_fingerprint(title: &str) -> String {
     title.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
+
+/// Remembers a deletion so sync can pass it on to other computers.
+pub(crate) fn tombstone(c: &Connection, kind: &str, id: &str) -> rusqlite::Result<()> {
+    c.execute(
+        "INSERT INTO tombstones (kind, id, deleted_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT(kind, id) DO UPDATE SET deleted_at = max(deleted_at, ?3)",
+        params![kind, id, now_ms()],
+    )
+    .map(|_| ())
+}
+
+/// Marks an item as changed, so its tags and collections win over older copies when syncing.
+fn touch_item(c: &Connection, id: &str) -> rusqlite::Result<()> {
+    c.execute("UPDATE items SET date_modified = ?2 WHERE id = ?1", params![id, now_ms()]).map(|_| ())
 }
 
 impl Db {
@@ -286,7 +311,9 @@ impl Db {
     pub fn delete_items(&self, ids: &[String]) -> Result<(), String> {
         self.with(|c| {
             for id in ids {
-                c.execute("DELETE FROM items WHERE id = ?1", [id])?;
+                if c.execute("DELETE FROM items WHERE id = ?1", [id])? > 0 {
+                    tombstone(c, "item", id)?;
+                }
             }
             Ok(())
         })
@@ -312,13 +339,14 @@ impl Db {
             for t in tags.iter().map(|t| t.trim()).filter(|t| !t.is_empty()) {
                 c.execute("INSERT OR IGNORE INTO tags (item_id, tag) VALUES (?1, ?2)", [item_id, t])?;
             }
-            Ok(())
+            touch_item(c, item_id)
         })
     }
 
     pub fn rename_tag(&self, from: &str, to: &str) -> Result<(), String> {
         self.with(|c| {
             let to = to.trim();
+            c.execute("UPDATE items SET date_modified = ?2 WHERE id IN (SELECT item_id FROM tags WHERE tag = ?1)", params![from, now_ms()])?;
             if to.is_empty() {
                 c.execute("DELETE FROM tags WHERE tag = ?1", [from])?;
             } else {
@@ -342,24 +370,40 @@ impl Db {
     pub fn create_collection(&self, name: &str, parent_id: Option<&str>) -> Result<Collection, String> {
         let coll = Collection { id: new_id(), name: name.trim().to_string(), parent_id: parent_id.map(String::from) };
         self.with(|c| {
-            c.execute("INSERT INTO collections (id, name, parent_id) VALUES (?1, ?2, ?3)", params![coll.id, coll.name, coll.parent_id])
+            c.execute(
+                "INSERT INTO collections (id, name, parent_id, modified) VALUES (?1, ?2, ?3, ?4)",
+                params![coll.id, coll.name, coll.parent_id, now_ms()],
+            )
         })?;
         Ok(coll)
     }
 
     pub fn rename_collection(&self, id: &str, name: &str) -> Result<(), String> {
-        self.with(|c| c.execute("UPDATE collections SET name = ?2 WHERE id = ?1", [id, name.trim()]).map(|_| ()))
+        self.with(|c| c.execute("UPDATE collections SET name = ?2, modified = ?3 WHERE id = ?1", params![id, name.trim(), now_ms()]).map(|_| ()))
     }
 
     /// Deletes a collection and its subcollections. Items stay in the library.
     pub fn delete_collection(&self, id: &str) -> Result<(), String> {
-        self.with(|c| c.execute("DELETE FROM collections WHERE id = ?1", [id]).map(|_| ()))
+        self.with(|c| {
+            let mut stmt = c.prepare(
+                "WITH RECURSIVE tree(id) AS (
+                    SELECT ?1 UNION SELECT collections.id FROM collections JOIN tree ON collections.parent_id = tree.id
+                 ) SELECT id FROM tree",
+            )?;
+            let ids: Vec<String> = stmt.query_map([id], |r| r.get(0))?.collect::<Result<_, _>>()?;
+            for i in &ids {
+                tombstone(c, "collection", i)?;
+            }
+            c.execute("DELETE FROM collections WHERE id = ?1", [id]).map(|_| ())
+        })
     }
 
     pub fn add_to_collection(&self, item_ids: &[String], collection_id: &str) -> Result<(), String> {
         self.with(|c| {
             for id in item_ids {
-                c.execute("INSERT OR IGNORE INTO item_collections (item_id, collection_id) VALUES (?1, ?2)", [id, collection_id])?;
+                if c.execute("INSERT OR IGNORE INTO item_collections (item_id, collection_id) VALUES (?1, ?2)", [id, collection_id])? > 0 {
+                    touch_item(c, id)?;
+                }
             }
             Ok(())
         })
@@ -368,7 +412,9 @@ impl Db {
     pub fn remove_from_collection(&self, item_ids: &[String], collection_id: &str) -> Result<(), String> {
         self.with(|c| {
             for id in item_ids {
-                c.execute("DELETE FROM item_collections WHERE item_id = ?1 AND collection_id = ?2", [id, collection_id])?;
+                if c.execute("DELETE FROM item_collections WHERE item_id = ?1 AND collection_id = ?2", [id, collection_id])? > 0 {
+                    touch_item(c, id)?;
+                }
             }
             Ok(())
         })
@@ -401,7 +447,12 @@ impl Db {
     }
 
     pub fn delete_note(&self, id: &str) -> Result<(), String> {
-        self.with(|c| c.execute("DELETE FROM notes WHERE id = ?1", [id]).map(|_| ()))
+        self.with(|c| {
+            if c.execute("DELETE FROM notes WHERE id = ?1", [id])? > 0 {
+                tombstone(c, "note", id)?;
+            }
+            Ok(())
+        })
     }
 
     // ---------- Attachments ----------
@@ -493,7 +544,7 @@ impl Db {
     pub fn set_suggestion_status(&self, ids: &[String], status: &str) -> Result<(), String> {
         self.with(|c| {
             for id in ids {
-                c.execute("UPDATE suggestions SET status = ?2 WHERE id = ?1", [id, status])?;
+                c.execute("UPDATE suggestions SET status = ?2, status_changed = ?3 WHERE id = ?1", params![id, status, now_ms()])?;
             }
             Ok(())
         })
@@ -597,7 +648,13 @@ impl Db {
     }
 
     pub fn save_settings(&self, s: &Settings) -> Result<(), String> {
-        self.set_value("settings", &serde_json::to_string(s).map_err(|e| e.to_string())?)
+        self.set_value("settings", &serde_json::to_string(s).map_err(|e| e.to_string())?)?;
+        self.set_value("settings_modified", &now_ms().to_string())
+    }
+
+    /// Changes made through this connection since it was opened (sync writes when this moves).
+    pub fn total_changes(&self) -> u64 {
+        self.with(|c| Ok(c.total_changes())).unwrap_or(0)
     }
 }
 

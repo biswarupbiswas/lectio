@@ -4,6 +4,7 @@ mod db;
 mod digest;
 mod models;
 mod sources;
+mod sync;
 mod update;
 
 use std::path::PathBuf;
@@ -458,6 +459,79 @@ async fn search_journals(query: String) -> Res<Vec<sources::JournalHit>> {
     sources::search_journals(&query).await
 }
 
+// ---------- Sync through a shared folder ----------
+
+/// One sync pass. When another computer's changes came in, PDF folders follow
+/// moved and deleted items, .bib files are rewritten and the window reloads.
+fn do_sync(app: &AppHandle, force_write: bool) -> Res<()> {
+    let paths = app.state::<Paths>();
+    let cfg = sync::load_config(&paths.config);
+    let db = app.state::<Db>();
+    let version = app.package_info().version.to_string();
+    let Some(out) = sync::run_once(&db, &cfg, &app.state::<sync::SyncState>(), &version, force_write)? else { return Ok(()) };
+    if out.changed {
+        for id in &out.removed_items {
+            let _ = std::fs::remove_dir_all(paths.storage(id));
+        }
+        for (old, new) in &out.moved_items {
+            let (from, to) = (paths.storage(old), paths.storage(new));
+            if from.is_dir() && std::fs::rename(&from, &to).is_err() {
+                // Both copies had PDFs: move the files one by one.
+                let _ = std::fs::create_dir_all(&to);
+                for f in std::fs::read_dir(&from).into_iter().flatten().flatten() {
+                    let _ = std::fs::rename(f.path(), to.join(f.file_name()));
+                }
+                let _ = std::fs::remove_dir_all(&from);
+            }
+        }
+        sync_bib_exports(&db);
+        update_tray_tooltip(app);
+        let _ = app.emit("library-synced", ());
+    }
+    Ok(())
+}
+
+fn sync_status_of(app: &AppHandle) -> sync::SyncStatus {
+    let cfg = sync::load_config(&app.state::<Paths>().config);
+    app.state::<sync::SyncState>().status(&cfg)
+}
+
+#[tauri::command]
+fn sync_status(app: AppHandle) -> sync::SyncStatus {
+    sync_status_of(&app)
+}
+
+/// Starts syncing with `folder` (created if needed), or stops with None. Starting
+/// runs a first pass at once, which takes the interests set on the other computers.
+#[tauri::command]
+async fn sync_set_folder(app: AppHandle, folder: Option<String>) -> Res<sync::SyncStatus> {
+    let config = app.state::<Paths>().config.clone();
+    let mut cfg = sync::load_config(&config);
+    match folder.map(|f| f.trim().to_string()).filter(|f| !f.is_empty()) {
+        Some(f) => {
+            std::fs::create_dir_all(&f).map_err(|e| format!("Couldn't use {f}: {e}"))?;
+            cfg.folder = f;
+            sync::save_config(&config, &cfg)?;
+            app.state::<sync::SyncState>().reset(true);
+            let handle = app.clone();
+            tauri::async_runtime::spawn_blocking(move || do_sync(&handle, true)).await.map_err(|e| e.to_string())??;
+        }
+        None => {
+            cfg.folder.clear();
+            sync::save_config(&config, &cfg)?;
+            app.state::<sync::SyncState>().reset(false);
+        }
+    }
+    Ok(sync_status_of(&app))
+}
+
+#[tauri::command]
+async fn sync_now(app: AppHandle) -> Res<sync::SyncStatus> {
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || do_sync(&handle, false)).await.map_err(|e| e.to_string())??;
+    Ok(sync_status_of(&app))
+}
+
 // ---------- Settings ----------
 
 #[tauri::command]
@@ -696,6 +770,7 @@ pub fn run() {
         // On macOS this registers a LaunchAgent (the plugin's default).
         .plugin(tauri_plugin_autostart::Builder::new().args([BACKGROUND_FLAG]).build())
         .manage(DigestState::default())
+        .manage(sync::SyncState::default())
         .setup(|app| {
             let data = app.path().data_dir()?.join("lectio");
             std::fs::create_dir_all(data.join("storage"))?;
@@ -710,6 +785,18 @@ pub fn run() {
                     let _ = w.hide();
                 }
             }
+
+            // Sync with the shared folder every 10 seconds (when it is set up). The first
+            // pass runs before the first daily-check test, so a check made on another
+            // computer today isn't repeated here.
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                loop {
+                    let h = handle.clone();
+                    let _ = tauri::async_runtime::spawn_blocking(move || do_sync(&h, false)).await;
+                    tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                }
+            });
 
             // Check every minute whether the daily check hour has passed since the last run.
             let handle = app.handle().clone();
@@ -794,11 +881,18 @@ pub fn run() {
             add_bib_export,
             delete_bib_export,
             file_is_foreign,
+            sync_status,
+            sync_set_folder,
+            sync_now,
         ])
         .build(tauri::generate_context!())
         .expect("error while building Lectio");
 
     app.run(|_app, _event| {
+        // Write the last changes to the sync folder before quitting.
+        if let tauri::RunEvent::Exit = _event {
+            let _ = do_sync(_app, false);
+        }
         // Clicking the Dock icon brings the window back after it was closed to the menu bar.
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Reopen { .. } = _event {

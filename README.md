@@ -43,6 +43,7 @@ Every morning Lectio checks **arXiv** and the **journals you follow** for new pa
 | 🌅 **Daily, by itself** | Runs quietly in the background and checks at the hour you choose. A notification tells you when new papers arrive. |
 | 🎯 **Only what matters** | Keyword matching finds candidates, then the AI ranks them, so you read the summaries of a handful of papers, not a hundred abstracts. |
 | 📚 **Your library** | Collections, tags, notes, PDFs, BibTeX export, and .bib files kept in sync for LaTeX. |
+| 🔄 **On every computer** | Sync your library through Dropbox, Google Drive, OneDrive or iCloud Drive. PDFs stay where they are. |
 | 🔒 **Private** | Everything is stored on your computer. Only titles and abstracts of new papers go to the AI you picked. |
 
 ## What it does
@@ -52,6 +53,7 @@ Every morning Lectio checks **arXiv** and the **journals you follow** for new pa
 - **Inbox**: each suggestion shows the AI's rating and summary, why it matched, and links to the abstract and PDF. *Add* puts it in your library, optionally in a default collection and with the PDF downloaded. *Add to…* lets you tick one or more collections, or create a new one on the spot. *Dismiss* can be undone.
 - **Library**: list or shelf view, search, starred, unread, added this week, nested collections (drag papers onto them), tags, notes, and BibTeX export. Add papers by DOI or arXiv id, by pasting BibTeX or importing a .bib file, or by dropping PDFs onto the window (the DOI is read from the PDF). PDFs open in your usual PDF viewer.
 - **LaTeX**: keep a .bib file in sync with a collection, so `\cite{}` keys are always up to date.
+- **Sync across computers**: in Settings → Sync, choose a folder inside Dropbox (or Google Drive, OneDrive, iCloud Drive), and choose the same folder on your other computers. Each computer writes one small file there and merges the others' every few seconds: papers, tags, collections, notes, the inbox and your interests. The newer change wins, deletions carry over, and a paper added on two computers is kept once. PDFs and API keys are not uploaded. On a new computer, *Use that library* on the first screen sets it up in one step.
 - **Background mode** (on by default): Lectio starts at login and stays in the system tray (menu bar on macOS) when you close the window, and sends a desktop notification when new papers arrive.
 - **Update notice**: when a new version is released, a bar at the top of the window says so, with a Download button for the right file for your computer and the steps to install it. Your library and settings are kept. Settings → About also has *Check for updates*.
 
@@ -144,6 +146,7 @@ cargo test --manifest-path src-tauri/Cargo.toml -- --ignored   # live checks aga
 | `src-tauri/src/digest.rs` | The daily check: fetch, keyword match, skip duplicates, rate in batches of 25 |
 | `src-tauri/src/sources.rs` | arXiv, Crossref and OpenAlex clients, DOI and arXiv lookups, journal search |
 | `src-tauri/src/db.rs` | SQLite library: items, collections, tags, notes, attachments, suggestions, settings |
+| `src-tauri/src/sync.rs` | Sync through a shared folder: each computer's file, merging, deletions |
 | `src-tauri/src/lib.rs` | Commands for the UI, tray, notifications, background scheduling, .bib sync |
 | `src/ui/Welcome.tsx` | First-run setup |
 | `src/ui/Inbox.tsx` | The suggestions inbox |

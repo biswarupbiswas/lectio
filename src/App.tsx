@@ -84,10 +84,15 @@ export function App() {
     });
     // A click on a desktop notification (Linux) opens the inbox.
     const un3 = listen("open-inbox", () => setView({ kind: "inbox" }));
+    // Changes from another computer arrived through the sync folder.
+    const un4 = listen("library-synced", async () => {
+      setSettings(await api.getSettings());
+      await Promise.all([refreshItems(), refreshCollections(), refreshStatus(), refreshSuggestions()]);
+    });
     return () => {
-      for (const un of [un1, un2, un3]) void un.then((f) => f());
+      for (const un of [un1, un2, un3, un4]) void un.then((f) => f());
     };
-  }, [refreshStatus, refreshSuggestions, visibleCount]);
+  }, [refreshItems, refreshCollections, refreshStatus, refreshSuggestions, visibleCount]);
 
   // A newer release on GitHub: checked shortly after start, then twice a day
   // (Lectio can stay open in the background for days). Errors are ignored.

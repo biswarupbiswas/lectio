@@ -15,6 +15,7 @@ import type {
   ProviderId,
   Settings,
   Suggestion,
+  SyncStatus,
   UpdateInfo,
 } from "./types";
 
@@ -83,6 +84,9 @@ export const api = {
   listBibExports: () => invoke<BibExport[]>("list_bib_exports"),
   addBibExport: (collectionId: string | null, path: string) => invoke<BibExport>("add_bib_export", { collectionId, path }),
   deleteBibExport: (id: string) => invoke<void>("delete_bib_export", { id }),
+  syncStatus: () => invoke<SyncStatus>("sync_status"),
+  syncSetFolder: (folder: string | null) => invoke<SyncStatus>("sync_set_folder", { folder }),
+  syncNow: () => invoke<SyncStatus>("sync_now"),
   fileIsForeign: (path: string) => invoke<boolean>("file_is_foreign", { path }),
 };
 

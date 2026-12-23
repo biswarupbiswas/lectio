@@ -8,9 +8,10 @@ import { AiSetup } from "./AiSetup";
 import { Dialog, Label } from "./Dialog";
 import { Toggle } from "./Inputs";
 import { InterestsEditor } from "./InterestsEditor";
+import { SyncPanel } from "./SyncPanel";
 import { treeOrder } from "./Inbox";
 
-export type Section = "ai" | "interests" | "check" | "bib" | "about";
+export type Section = "ai" | "interests" | "check" | "sync" | "bib" | "about";
 
 interface Props {
   collections: Collection[];
@@ -75,6 +76,7 @@ export function SettingsDialog(p: Props) {
     ["ai", "AI"],
     ["interests", "Interests"],
     ["check", "Daily check"],
+    ["sync", "Sync"],
     ["bib", "LaTeX .bib files"],
     ["about", "About"],
   ];
@@ -124,6 +126,17 @@ export function SettingsDialog(p: Props) {
           )}
 
           {section === "interests" && <InterestsEditor value={s} onChange={update} />}
+
+          {section === "sync" && (
+            <SyncPanel
+              onJoined={async () => {
+                // Interests may have come from another computer: show them, so Save doesn't put the old ones back.
+                const fresh = await api.getSettings();
+                setS(fresh);
+                p.onSaved(fresh);
+              }}
+            />
+          )}
 
           {section === "check" && (
             <>
@@ -272,7 +285,7 @@ export function SettingsDialog(p: Props) {
               </div>
               <p className="text-xs text-muted">
                 What leaves your computer: searches to arXiv, Crossref and OpenAlex, a check with GitHub for new versions of Lectio, and the titles and abstracts of new papers (plus the titles of papers you recently added) to the AI you chose. Your
-                notes, PDFs and collections stay on this computer.
+                notes, PDFs and collections stay on this computer, unless you turn on Sync (then everything but PDFs and keys goes to your sync folder).
               </p>
             </div>
           )}

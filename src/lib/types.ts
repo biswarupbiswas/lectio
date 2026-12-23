@@ -115,6 +115,19 @@ export interface ModelList {
 
 export type KeyStatus = Record<ProviderId, boolean>;
 
+/** Sync through a shared folder (Dropbox, Google Drive, OneDrive, iCloud Drive). */
+export interface SyncStatus {
+  /** "" when sync is off. */
+  folder: string;
+  deviceName: string;
+  lastSync: number;
+  error: string;
+  /** Other computers whose files are in the folder. */
+  devices: { name: string; writtenAt: number }[];
+  /** ~/Dropbox/Lectio when a Dropbox folder exists. */
+  suggestedFolder: string | null;
+}
+
 export interface AppInfo {
   version: string;
   os: "macos" | "linux" | "windows" | string;

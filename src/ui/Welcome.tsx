@@ -7,6 +7,7 @@ import logoUrl from "../assets/logo.svg";
 import { AiSetup } from "./AiSetup";
 import { Toggle } from "./Inputs";
 import { InterestsEditor } from "./InterestsEditor";
+import { chooseSyncFolder } from "./SyncPanel";
 
 /**
  * First-run setup: 1. the AI provider and its API key, 2. what to look for,
@@ -20,6 +21,31 @@ export function Welcome({ initial, info, onDone }: { initial: Settings; info: Ap
   const update = (patch: Partial<Settings>) => setS((x) => ({ ...x, ...patch }));
 
   const aiReady = !!s.provider && !!s.model;
+
+  // Lectio is already set up on another computer: take its library from the sync folder.
+  const [joinNote, setJoinNote] = useState("");
+  const join = async () => {
+    setError("");
+    try {
+      const st = await api.syncStatus();
+      const folder = await chooseSyncFolder(st.suggestedFolder);
+      if (!folder) return;
+      setBusy(true);
+      await api.syncSetFolder(folder);
+      const fresh = await api.getSettings();
+      if (fresh.onboarded) {
+        // Saving turns on start at login here, as the normal setup does.
+        const done = { ...fresh, background: true };
+        await api.saveSettings(done);
+        onDone(done);
+        return;
+      }
+      setJoinNote("Syncing with this folder now, but no library from another computer is in it yet. If Dropbox is still downloading it, it appears here by itself; otherwise go on with the setup.");
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setBusy(false);
+  };
   const finish = async () => {
     setBusy(true);
     setError("");
@@ -154,6 +180,16 @@ export function Welcome({ initial, info, onDone }: { initial: Settings; info: Ap
             )}
           </div>
         </div>
+
+        {step === 0 && (
+          <div className="mt-4 text-center text-xs text-muted">
+            Already use Lectio on another computer with Dropbox sync?{" "}
+            <button className="text-accent hover:underline" disabled={busy} onClick={join}>
+              Use that library
+            </button>
+            {joinNote && <p className="mt-2">{joinNote}</p>}
+          </div>
+        )}
       </div>
     </div>
   );
