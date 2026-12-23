@@ -5,7 +5,7 @@ import { api, errorText } from "../lib/api";
 import { relativeTime } from "../lib/format";
 import type { SyncStatus } from "../lib/types";
 
-/** Picks a folder for syncing, offering ~/Dropbox/Lectio when Dropbox is there. */
+/** Picks a folder for syncing, offering ~/Dropbox/Apps/Lectio when Dropbox is there. */
 export async function chooseSyncFolder(suggested: string | null): Promise<string | null> {
   const picked = await open({
     directory: true,

@@ -69,14 +69,14 @@ fn host_name() -> String {
     if name.is_empty() { "This computer".into() } else { name }
 }
 
-/// `~/Dropbox/Lectio` when a Dropbox folder exists, to offer as the default.
+/// `~/Dropbox/Apps/Lectio` when a Dropbox folder exists, to offer as the default.
 pub fn suggested_folder() -> Option<String> {
     let home = std::env::var_os("HOME").map(PathBuf::from)?;
     ["Dropbox", "Library/CloudStorage/Dropbox"]
         .iter()
         .map(|d| home.join(d))
         .find(|d| d.is_dir())
-        .map(|d| d.join("Lectio").to_string_lossy().to_string())
+        .map(|d| d.join("Apps").join("Lectio").to_string_lossy().to_string())
 }
 
 // ---------- The file each computer writes ----------

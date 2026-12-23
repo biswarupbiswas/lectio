@@ -124,7 +124,7 @@ export interface SyncStatus {
   error: string;
   /** Other computers whose files are in the folder. */
   devices: { name: string; writtenAt: number }[];
-  /** ~/Dropbox/Lectio when a Dropbox folder exists. */
+  /** ~/Dropbox/Apps/Lectio when a Dropbox folder exists. */
   suggestedFolder: string | null;
 }
 
