@@ -525,7 +525,7 @@ impl Db {
             // Interests and the daily check: the newer settings win; starting at login stays per computer.
             let local_modified = value_i64(&tx, "settings_modified")?;
             if let Some(remote) = &snap.settings {
-                if snap.settings_modified > local_modified || (joining && snap.settings_modified > 0) {
+                if snap.settings_modified > local_modified || joining {
                     if let Ok(mut s) = serde_json::from_value::<Settings>(remote.clone()) {
                         let here: Option<Settings> = tx
                             .query_row("SELECT value FROM settings WHERE key = 'settings'", [], |r| r.get::<_, String>(0))

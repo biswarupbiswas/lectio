@@ -101,7 +101,10 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (kind, id)
     );
     ALTER TABLE collections ADD COLUMN modified INTEGER NOT NULL DEFAULT 0;
-    ALTER TABLE suggestions ADD COLUMN status_changed INTEGER NOT NULL DEFAULT 0;",
+    ALTER TABLE suggestions ADD COLUMN status_changed INTEGER NOT NULL DEFAULT 0;
+    -- Settings saved before sync count as changed now, so a new computer takes them.
+    INSERT OR IGNORE INTO settings (key, value)
+        SELECT 'settings_modified', CAST(strftime('%s', 'now') AS INTEGER) * 1000 WHERE EXISTS (SELECT 1 FROM settings WHERE key = 'settings');",
 ];
 
 impl Db {
